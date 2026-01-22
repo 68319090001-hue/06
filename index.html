@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Room Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<style>
+body{
+  font-family: Kanit, sans-serif;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+  padding:30px;
+}
+.card{
+  max-width:360px;
+  margin:auto;
+  background:#1e293b;
+  border-radius:18px;
+  padding:25px;
+  box-shadow:0 10px 25px rgba(0,0,0,.4);
+}
+.big{
+  font-size:48px;
+  font-weight:bold;
+  margin:10px 0;
+}
+#status{
+  font-size:18px;
+  margin-bottom:20px;
+}
+
+/* ===== SWITCH ===== */
+.switch-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:18px;
+  font-size:18px;
+}
+
+.switch{
+  position:relative;
+  display:inline-block;
+  width:60px;
+  height:34px;
+}
+
+.switch input{display:none;}
+
+.slider{
+  position:absolute;
+  cursor:pointer;
+  inset:0;
+  background:#ef4444;
+  transition:.4s;
+  border-radius:34px;
+}
+
+.slider:before{
+  content:"";
+  position:absolute;
+  height:26px;
+  width:26px;
+  left:4px;
+  bottom:4px;
+  background:white;
+  transition:.4s;
+  border-radius:50%;
+}
+
+input:checked + .slider{
+  background:#22c55e;
+}
+
+input:checked + .slider:before{
+  transform:translateX(26px);
+}
+
+.slider.blue{background:#64748b;}
+input:checked + .slider.blue{background:#3b82f6;}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Room Monitor</h2>
+
+  <div class="big" id="people">0</div>
+  <div id="status">LIGHT OFF</div>
+
+  <div class="switch-row">
+    <span>ไฟห้อง</span>
+    <label class="switch">
+      <input type="checkbox" id="lightSwitch">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="switch-row">
+    <span>AUTO MODE</span>
+    <label class="switch">
+      <input type="checkbox" id="autoSwitch">
+      <span class="slider blue"></span>
+    </label>
+  </div>
+</div>
+
+<script>
+/* ====== CONFIG FIREBASE (ของคุณ) ====== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAY7dNXGLfeirlYUR_clmcM0NSUFJibvGM",
+  databaseURL: "https://led01-fed0f-default-rtdb.asia-southeast1.firebasedatabase.app"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ====== ELEMENT ====== */
+const peopleEl = document.getElementById("people");
+const statusEl = document.getElementById("status");
+const lightSwitch = document.getElementById("lightSwitch");
+const autoSwitch  = document.getElementById("autoSwitch");
+
+/* ====== READ DATA ====== */
+db.ref("room").on("value", snap=>{
+  const d = snap.val();
+  if(!d) return;
+
+  peopleEl.innerText = d.people ?? 0;
+
+  statusEl.innerText = d.light ? "LIGHT ON" : "LIGHT OFF";
+  statusEl.style.color = d.light ? "#22c55e" : "#ef4444";
+
+  lightSwitch.checked = !!d.light;
+  autoSwitch.checked  = !d.manual;
+});
+
+/* ====== WRITE DATA ====== */
+lightSwitch.onchange = ()=>{
+  db.ref("room").update({
+    light: lightSwitch.checked,
+    manual: true
+  });
+};
+
+autoSwitch.onchange = ()=>{
+  db.ref("room").update({
+    manual: !autoSwitch.checked
+  });
+};
+</script>
+
+</body>
+</html>
